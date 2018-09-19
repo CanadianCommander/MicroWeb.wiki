@@ -1,2 +1,3 @@
 # Navigation 
-[server configuration](https://github.com/CanadianCommander/MicroWeb/wiki/Configuration)
+- [Server configuration](https://github.com/CanadianCommander/MicroWeb/wiki/Configuration)
+- [Plugins](https://github.com/CanadianCommander/MicroWeb/wiki/Plugins)
