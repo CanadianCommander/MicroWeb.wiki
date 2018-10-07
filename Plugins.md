@@ -4,27 +4,30 @@ Plugins can be written for microweb to perform custom resource serving or to imp
 Due to the aforementioned package merging the packages under `<project root>/pkg` directory should be used to get maximum benefit. for example the `pluginUtil` packages `ReadFileToBuffer` takes advantage of the `cache` package which provides caching for the core web server and all plugins. So if the file your trying to read has already been opened by another plugin or the web server you will get the cached version instead. Another key benefit is the `logger` package. You can use this package to produce log messages from your plugin and these messages will show up in the web servers logs. See those shared globals sure come in handy! 
 
 # Writing Plugin 
-a plugin is simple and requires only one function (for now I think I might remove that requirement)
+To write a plugin there are two things you must do. One, configure its binding path in the [webserver plugin configuration](https://github.com/CanadianCommander/MicroWeb/wiki/Configuration). Two, write one or both of the optional functions.
 
-### Required function 
+### Functions
 `
-func HandleRequest(req *http.Request, res http.ResponseWriter, fileContent *[]byte) bool {...}
+func HandleRequest(req *http.Request, res http.ResponseWriter, fsPath string) bool {...}
 `
 
 this function is called to handle a http request that maps to a real file. This function is provided with:
 - `*http.Request` the http request object see: [go http package](https://golang.org/pkg/net/http/)
 - `http.ResponseWriter` the http response writer object see: [go http package](https://golang.org/pkg/net/http/)
-- `*[]byte` the binary content of the file to which the request maps 
+- `string` the resolved file system path to the requested resource.
 
-**return** true on success and false on failure 
+**return** true on success and false on failure. 
 
-### Optional function 
+---
 `
 func HandleVirtualRequest(req *http.Request, res http.ResponseWriter) bool {...}
 `
 
-This function is called to handle virtual requests. That is to say, a request that does not map to a file. For example an API function. This function has the same arguments as `HandleRequest` save the byte buffer containing the file contents for obvious reasons.
+This function is called to handle virtual requests. That is to say, a request that does not map to a file. For example an API function. 
+- `*http.Request` the http request object see: [go http package](https://golang.org/pkg/net/http/)
+- `http.ResponseWriter` the http response writer object see: [go http package](https://golang.org/pkg/net/http/)
 
+---
 
 ### Example 
 ```
@@ -35,7 +38,7 @@ import (
   "net/http"
 )
 
-func HandleRequest(req *http.Request, res http.ResponseWriter, fileContent *[]byte) bool {
+func HandleRequest(req *http.Request, res http.ResponseWriter, fsPath string) bool {
   return true
 }
 
