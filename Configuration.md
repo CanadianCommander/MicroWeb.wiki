@@ -13,6 +13,7 @@ the microweb configuration file lets you configure the behaviour of the web serv
 - `staticDirectory: <path>` the web root directory
 - `logFile: <log file path>` the file to which logs should be output (note logs also available through `journalctl -u microweb` if you are using systemd to run the server)
 - `logVerbosity: [debug | verbose | info | warn | error]` log verbosity 
+- `autoReloadSettings: [false | true]` Whether or not to automatically reload settings when the configuration file is modified. 
 
 ### TLS 
 - `enableTLS: [true | false]` enable / disable TLS. **If enabled the bellow two options must also be set**
