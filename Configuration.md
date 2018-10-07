@@ -43,7 +43,8 @@ the microweb configuration file lets you configure the behaviour of the web serv
     "TCPPort":          ":8080",
     "staticDirectory":  "/tmp/testEnvironment/web/",
     "logFile":          "/tmp/microWeb.log",
-    "logVerbosity":     "verbose"
+    "logVerbosity":     "verbose",
+    "autoReloadSettings": false
   },
 
   "tls": {
