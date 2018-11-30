@@ -1,10 +1,17 @@
 # Intro 
 support packages for writing plugins. This doc is really just a copy N past of godoc output. No doubt this page will change a lot.
 
-### `pkg/pluginUtil`
-**Note,** some database connections may be pre-created based on settings in the [configuration file](https://github.com/CanadianCommander/MicroWeb/wiki/Configuration)
+### `pkg/database`
 ```
+package database
+    import "./pkg/database/"
+
+
 FUNCTIONS
+
+func AddDatabaseSettingDecoder()
+    AddDatabaseSettingDecoder adds a decoder for the database setting format
+    in the config file.
 
 func CloseAllDatabaseHandles()
     CloseAllDatabaseHandles closes all database handles. call at end of
@@ -14,15 +21,47 @@ func GetDatabaseHandle(dsn string) *sql.DB
     GetDatabaseHandle returns the database handle for the specified dsn Or
     nil if no database handle for the specified dsn exists.
 
+func OpenDatabaseHandles(conList []ConnectionSettings)
+    OpenDatabaseHandles works much like OpenNewDatabaseHandle() but takes an
+    entire list of database connections to open
+
 func OpenNewDatabaseHandle(driver string, dsn string) (*sql.DB, error)
     OpenNewDatabaseHandle opens and returns a new database handle
     constructed by the driver denoted by "driver" and targeting the DSN
     denoted by "dsn"
 
-func ProcessTemplate(templateFileBuffer *[]byte, out io.Writer, tStruct interface{}) error
-    ProcessTemplate takes the template described by templateFileBuffer and
-    uses the html/template package to parse and execute the template,
+TYPES
+
+type ConnectionSettings struct {
+    Driver,
+    DSN string
+}
+    ConnectionSettings represents the settings for a database connection
+```
+
+### `pkg/pluginUtil`
+```
+package pluginUtil
+    import "./pkg/pluginUtil/"
+
+
+FUNCTIONS
+
+func ProcessTemplateHTML(templateFileBuffer *[]byte, out io.Writer, tStruct interface{}) error
+    ProcessTemplateHTML takes the template described by templateFileBuffer
+    and uses the html/template package to parse and execute the template,
+    pushing output on the, out io.Writer. The big difference between this
+    and ProcessTemplateText, is that this function performs HTML escaping of
+    text.
+
+func ProcessTemplateText(templateFileBuffer *[]byte, out io.Writer, tStruct interface{}) error
+    ProcessTemplateText takes the template described by templateFileBuffer
+    and uses the text/template package to parse and execute the template,
     pushing output on the, out io.Writer.
+
+func ReadFileLine(file *os.File) (string, error)
+    ReadFileLine reads one line from the given file and returns it, not
+    including the "\n" character
 
 func ReadFileToBuff(fsPath string) *[]byte
     ReadFileToBuff reads the enter file found at fsPath in to a []byte
@@ -30,7 +69,116 @@ func ReadFileToBuff(fsPath string) *[]byte
 
     Note. This function uses the global cache provided by the,
     "github.com/CanadianCommander/MicroWeb/pkg/cache" package.
+```
 
+### `pkg/mwsettings`
+```
+package mwsettings
+    import "./pkg/mwSettings/"
+
+
+FUNCTIONS
+
+func AddSetting(path string, val interface{})
+    AddSetting adds a new setting to the settings map.
+
+func AddSettingDecoder(dec SettingDecoder)
+    AddSettingDecoder adds new setting decoder to the decoder list These
+    decoders will be used to interpret the JSON configuration file when
+    ParseSettings() is called
+
+func AddSettingListener(callback func()) int64
+    AddSettingListener adds a callback function to be called on setting
+    change. An integer value is returned this is the key / handle you will
+    use to latter delete the listener
+
+func ClearSettings()
+    ClearSettings clears all settings. call this before re-parsing
+
+func GetSetting(path string) interface{}
+    GetSetting return the requested setting or nil + error if key is not
+    found.
+
+func HasSetting(path string) bool
+    HasSetting checks for the existence of the setting denoted by path
+
+func LoadSettingsFromFile(path string) error
+    LoadSettingsFromFile loads a new setting structure form a JSON
+    configuration file. After calling this said structure must be
+    interpreted by calling ParseSettings().
+
+func ParseSettings() error
+    ParseSettings parse the setting structure loaded with
+    LoadSettingsFromFile() by using the decoders specified with
+    AddSettingDecoder().
+
+func RemoveAllSettingDecoders()
+    RemoveAllSettingDecoders removes all setting decoders
+
+func RemoveSettingDecoder(dec SettingDecoder)
+    RemoveSettingDecoder remove a setting decoder from the list of setting
+    decoders by pointer
+
+func RemoveSettingListener(callbackKey int64)
+    RemoveSettingListener removes a callback by provided key / handle.
+
+func WaitForReload(reloadFifoFile string) chan bool
+    WaitForReload waits for the reload command on the configured fifo file.
+    most often this would be invoked with "systemctl reload microweb"
+    return: a channel close this channel to stop waiting for reload
+
+func WatchConfigurationFile(configFilePath string) chan bool
+    WatchConfigurationFile starts watching the configuration file for
+    changes. if it does change, realod the settings. returns a done channel,
+    close this channel to stop watching the configuration file
+
+TYPES
+
+type BasicSettingDecoder struct {
+    // contains filtered or unexported fields
+}
+    BasicSettingDecoder is a dumb decoder that simpily decodes things by
+    returning them. It will only decode if path matches.
+
+func (dec *BasicSettingDecoder) CanDecodeSetting(path string) bool
+    CanDecodeSetting returns true if the objects internal path param matches
+    path
+
+func (dec *BasicSettingDecoder) DecodeSetting(s interface{}) (string, interface{})
+    DecodeSetting decodes a setting by simpily returning it. return:
+
+	setting name as dictated by path name,
+	the interface that was passed in.
+
+type FunctionalSettingDecoder struct {
+    // contains filtered or unexported fields
+}
+    FunctionalSettingDecoder a setting decoder that takes user provided
+    functions for both decode and canDecode operations.
+
+func (dec *FunctionalSettingDecoder) CanDecodeSetting(path string) bool
+    CanDecodeSetting decide if this object can handle this setting path
+    based on user provided function
+
+func (dec *FunctionalSettingDecoder) DecodeSetting(s interface{}) (string, interface{})
+    DecodeSetting decode the setting item based on user provided function
+
+type SettingDecoder interface {
+    DecodeSetting(s interface{}) (string, interface{})
+    CanDecodeSetting(path string) bool
+}
+    SettingDecoder is the interface to which all setting decoders comply. A
+    setting decoder is a struct with methods for decoding JSON setting
+    information.
+
+func NewBasicDecoder(path string) SettingDecoder
+    NewBasicDecoder returns a decoder that performs dumb decoding on any
+    setting matching path. An example path would be: "general/TCPProtocol".
+
+func NewFunctionalSettingDecoder(decodeFunc func(s interface{}) (string, interface{}),
+    canDecodeFunc func(path string) bool) SettingDecoder
+    NewFunctionalSettingDecoder constructs a new functional decoder with the
+    provided user decode and canDecode functions
 ```
 
 ### `pkg/logger` 
